@@ -4,11 +4,21 @@
 # the host MAC. No DHCP runs on the link, so without this profile
 # NetworkManager's default wired connection fails and tears the link down
 # every 45 seconds.
+# The interface is renamed to a fixed name so the firewall can trust it; its
+# kernel name otherwise follows the USB port it is plugged into. Trusting it
+# lets the Pi reach bounce-server (7700, 7701) and mDNS on this host.
 let
   hostMac = "02:b0:00:00:00:01";
+  iface = "piusb0";
 in
 {
   flake.modules.nixos.pi-usb-link = {
+    systemd.network.links."10-pi-usb-link" = {
+      matchConfig.MACAddress = hostMac;
+      linkConfig.Name = iface;
+    };
+    networking.firewall.trustedInterfaces = [ iface ];
+
     networking.networkmanager = {
       # Don't create "Wired connection N" for the gadget; the profile below owns it.
       settings.main.no-auto-default = hostMac;
