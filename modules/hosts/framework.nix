@@ -13,6 +13,7 @@ in
       nixos.docker
       nixos.secrets
       nixos.eoscam
+      nixos.pi-usb-link
       ./_facts/framework.nix
     ];
 
