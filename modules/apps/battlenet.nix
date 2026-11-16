@@ -26,7 +26,9 @@ let
       runtimeInputs = with pkgs; [
         coreutils
         curl
+        gawk
         gnugrep
+        jq
         gnused
         procps
         systemd
@@ -89,6 +91,38 @@ let
             exit 1
           fi
         }
+
+        # Hyprland draws XWayland apps unscaled (force_zero_scaling), and Wine
+        # reads its DPI from the registry once, when the session starts. So
+        # each new session takes the DPI of the focused monitor's scale. Not
+        # while the prefix runs: wineserver rewrites user.reg on exit.
+        # From Omarchy's omarchy-launch-battlenet.
+        match_dpi_to_monitor_scale() {
+          local scale dpi registry
+          scale=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused == true).scale') || return 0
+          [[ $scale =~ ^[0-9]+(\.[0-9]+)?$ ]] || return 0
+          dpi=$(awk -v scale="$scale" 'BEGIN { printf "%08x", scale * 96 + 0.5 }')
+
+          # A fresh prefix leaves LogPixels unset under [Control Panel\\Desktop],
+          # so add it after the key's #time line when it's missing.
+          registry=$(mktemp "$prefix/user.reg.XXXXXX")
+          chmod --reference="$prefix/user.reg" "$registry"
+          awk -v value="\"LogPixels\"=dword:$dpi" '
+            /^\[/ { desktop = ($0 ~ /^\[Control Panel\\\\Desktop\]/) }
+            NR == FNR { if (desktop && /^"LogPixels"=/) has_value = 1; next }
+            pending && !/^#time=/ { print value; pending = 0 }
+            /^"LogPixels"=dword:[0-9a-f]+$/ { print value; next }
+            { print }
+            pending { print value; pending = 0 }
+            desktop && /^\[/ && !has_value { pending = 1 }
+            END { if (pending) print value }
+          ' "$prefix/user.reg" "$prefix/user.reg" >"$registry"
+          mv "$registry" "$prefix/user.reg"
+        }
+
+        if [[ -f $prefix/user.reg ]] && ! prefix_running; then
+          match_dpi_to_monitor_scale
+        fi
 
         ${text}
       '';
