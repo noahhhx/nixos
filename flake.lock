@@ -277,6 +277,7 @@
         "pi-shop": "pi-shop",
         "powr": "powr",
         "sops-nix": "sops-nix",
+        "umu": "umu",
         "walker": "walker",
         "wlctl": "wlctl",
         "wrappers": "wrappers"
@@ -329,6 +330,29 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default-linux",
+        "type": "github"
+      }
+    },
+    "umu": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "dir": "packaging/nix",
+        "lastModified": 1784938858,
+        "narHash": "sha256-0KJtJd0tY8ewoaUIJ+1cIDlr7eRTWLGTpkkNMn60JIY=",
+        "owner": "Open-Wine-Components",
+        "repo": "umu-launcher",
+        "rev": "cf3d1b107147480c447ffbfb3f789dc74335074c",
+        "type": "github"
+      },
+      "original": {
+        "dir": "packaging/nix",
+        "owner": "Open-Wine-Components",
+        "ref": "1.4.4",
+        "repo": "umu-launcher",
         "type": "github"
       }
     },

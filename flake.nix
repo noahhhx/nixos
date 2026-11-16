@@ -49,6 +49,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # nixpkgs 26.05 ships umu 1.4.0, which can't fetch current GE-Proton
+    # releases or the steamrt4 runtime that GE-Proton 11 needs.
+    umu = {
+      url = "github:Open-Wine-Components/umu-launcher/1.4.4?dir=packaging/nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -14,6 +14,7 @@ in
       nixos.secrets
       nixos.eoscam
       nixos.pi-usb-link
+      nixos.battlenet
       ./_facts/framework.nix
     ];
 
@@ -22,6 +23,7 @@ in
       imports = [
         homeManager.desktop
         homeManager.tailscale
+        homeManager.battlenet
       ];
     };
 

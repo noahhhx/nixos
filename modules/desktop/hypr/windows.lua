@@ -11,6 +11,15 @@ hl.window_rule({
     opacity  = activeOpacity .. " " .. inactiveOpacity,
 })
 
+-- umu sets every window's class to steam_app_<GAMEID>, so Battle.net and
+-- Hearthstone share one class. Keep them opaque.
+hl.window_rule({
+    name    = "wine-games-opaque",
+    match   = { class = "^steam_app_battlenet$" },
+
+    opacity = "1 override 1 override",
+})
+
 hl.window_rule({
     name  = "fix-xwayland-drags",
     match = {
