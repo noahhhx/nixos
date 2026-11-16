@@ -50,6 +50,15 @@ let
         # it, so HDT can see Hearthstone. umu looks for a running container
         # for about five seconds before it starts a new one.
         export UMU_CONTAINER_NSENTER=1
+        # A process that joins the container gets the environment of the
+        # launch that started it, not its own. So HDT's settings are set here.
+        # Proton's Xalia accessibility layer throws exceptions over HDT's WPF
+        # windows. The Omarchy HDT launcher disables it too.
+        export PROTON_USE_XALIA=0
+        # HDT's WPF windows render black under DXVK's default D3D9 shader
+        # model (phibkro/hdt-proton-hyprland). Only D3D9 apps read this, and
+        # Battle.net and Hearthstone don't use D3D9.
+        export DXVK_CONFIG="d3d9.shaderModel = 1"
 
         cache="''${XDG_CACHE_HOME:-$HOME/.cache}/battlenet"
         mkdir -p "$cache"
@@ -186,11 +195,127 @@ in
         </Config>
       '';
 
+      # An HDT plugin, compiled in the prefix against the installed HDT, so it
+      # survives HDT's self-updates. Hyprland draws fully transparent XWayland
+      # pixels black, so the overlay gets a 1/255 black background instead of
+      # none. The same fix is in EQLogParser (8fec127) and
+      # phibkro/hdt-proton-hyprland. It also realigns the overlay with the
+      # game after Hyprland floats it at a default size. csc.exe from .NET 4.8
+      # only accepts C# 5.
+      pluginName = "Hyprland overlay fixes";
+      pluginFile = "HyprlandOverlay.dll";
+      pluginSource = pkgs.writeText "HyprlandOverlay.cs" ''
+        using System;
+        using System.Windows.Controls;
+        using System.Windows.Media;
+        using Hearthstone_Deck_Tracker;
+        using Hearthstone_Deck_Tracker.Plugins;
+        using Api = Hearthstone_Deck_Tracker.API.Core;
+
+        public sealed class HyprlandOverlay : IPlugin
+        {
+            static readonly Brush AlphaFloor = Frozen(Color.FromArgb(1, 0, 0, 0));
+            Brush original;
+            bool applied;
+
+            public string Name { get { return "${pluginName}"; } }
+            public string Description { get { return "Keeps the overlay transparent and aligned on Hyprland."; } }
+            public string ButtonText { get { return "No settings"; } }
+            public string Author { get { return "nixos config"; } }
+            public Version Version { get { return new Version(1, 0, 0); } }
+            public MenuItem MenuItem { get { return null; } }
+
+            public void OnLoad() { }
+            public void OnButtonPress() { }
+
+            public void OnUnload()
+            {
+                var overlay = Api.OverlayWindow;
+                if (overlay != null && applied)
+                    overlay.Background = original;
+                applied = false;
+            }
+
+            public void OnUpdate()
+            {
+                var overlay = Api.OverlayWindow;
+                if (overlay == null)
+                    return;
+                if (!applied)
+                {
+                    original = overlay.Background;
+                    overlay.Background = AlphaFloor;
+                    applied = true;
+                }
+                var game = User32.GetHearthstoneRect(true);
+                if (game.Width > 0 && game.Height > 0 &&
+                    (overlay.Left != game.Left || overlay.Top != game.Top ||
+                     overlay.Width != game.Width || overlay.Height != game.Height))
+                    overlay.UpdatePosition();
+            }
+
+            static Brush Frozen(Color color)
+            {
+                var brush = new SolidColorBrush(color);
+                brush.Freeze();
+                return brush;
+            }
+        }
+      '';
+      pluginEntry = "<PluginSettings><FileName>Plugins/${pluginFile}</FileName><IsEnabled>true</IsEnabled><Name>${pluginName}</Name></PluginSettings>";
+
       hdt = mkLauncher pkgs "hdt" ''
         hdt="$prefix/${hdtExe}"
         log="$cache/hdt.log"
         exec >>"$log" 2>&1
         echo "=== $(date) hdt $*"
+
+        # Builds and enables the plugin when it or HDT changed. HDT must be
+        # closed: it reads plugins.xml at start and rewrites it on exit.
+        install_plugin() {
+          local data="$prefix/drive_c/users/steamuser/AppData/Roaming/HearthstoneDeckTracker"
+          local app stamp started=0 net='C:\windows\Microsoft.NET\Framework64\v4.0.30319' src="${pluginSource}"
+          local -a refs=()
+          app=$(find "$prefix/drive_c/users/steamuser/AppData/Local/HearthstoneDeckTracker" -maxdepth 1 -name 'app-*' -printf '%f\n' | sort -V | tail -n 1)
+          [[ -n $app ]] || return 0
+          stamp="${pluginSource} $app"
+          mkdir -p "$data/Plugins"
+
+          if [[ $(cat "$data/Plugins/${pluginFile}.stamp" 2>/dev/null) != "$stamp" ]]; then
+            prefix_running || started=1
+            for ref in HearthstoneDeckTracker.exe HearthMirror.dll MahApps.Metro.dll; do
+              refs+=("/r:C:\users\steamuser\AppData\Local\HearthstoneDeckTracker\\$app\\$ref")
+            done
+            rm -f "$data/Plugins/${pluginFile}"
+            umu-run "$prefix/drive_c/windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe" \
+              /nologo /target:library \
+              '/out:C:\users\steamuser\AppData\Roaming\HearthstoneDeckTracker\Plugins\${pluginFile}' \
+              "''${refs[@]}" /r:System.Drawing.dll /r:System.Xaml.dll \
+              "/r:$net\WPF\PresentationCore.dll" "/r:$net\WPF\PresentationFramework.dll" "/r:$net\WPF\WindowsBase.dll" \
+              "Z:''${src//\//\\}" || true
+            # A compile that started its own container leaves a wineserver
+            # that HDT couldn't join. Let it exit first.
+            if ((started)); then
+              for _ in $(seq 30); do prefix_running || break; sleep 1; done
+            fi
+            if [[ ! -f "$data/Plugins/${pluginFile}" ]]; then
+              notify-send "Hearthstone Deck Tracker" "Couldn't build the Hyprland overlay plugin. See $log"
+              return 0
+            fi
+            printf %s "$stamp" >"$data/Plugins/${pluginFile}.stamp"
+          fi
+
+          local settings="$data/plugins.xml"
+          if ! grep -qF "Plugins/${pluginFile}" "$settings" 2>/dev/null; then
+            if [[ ! -f $settings ]]; then
+              printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<ArrayOfPluginSettings>${pluginEntry}</ArrayOfPluginSettings>' >"$settings"
+            elif grep -q '</ArrayOfPluginSettings>' "$settings"; then
+              sed -i 's|</ArrayOfPluginSettings>|${pluginEntry}&|' "$settings"
+            else
+              sed -i 's|<ArrayOfPluginSettings\(.*[^/]\) */>|<ArrayOfPluginSettings\1>${pluginEntry}</ArrayOfPluginSettings>|' "$settings"
+            fi
+          fi
+        }
 
         if [[ ! -f "$launcher" ]]; then
           notify-send "Hearthstone Deck Tracker" "Install Battle.net and Hearthstone first: start Battle.net from the menu."
@@ -202,6 +327,9 @@ in
 
         if [[ -f "$hdt" ]]; then
           ensure_joinable "Hearthstone Deck Tracker"
+          if ! pgrep -f 'HearthstoneDeckTracker\.exe' >/dev/null; then
+            install_plugin
+          fi
           exec umu-run "$hdt" "$@"
         fi
 
