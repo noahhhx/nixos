@@ -24,6 +24,7 @@ in
         homeManager.desktop
         homeManager.tailscale
         homeManager.battlenet
+        homeManager.hearthstone-deck-tracker
       ];
     };
 
