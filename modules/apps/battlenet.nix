@@ -120,8 +120,34 @@ let
           mv "$registry" "$prefix/user.reg"
         }
 
+        # Wine docks tray icons into an XEmbed tray. Hyprland has none, and
+        # Waybar only speaks StatusNotifierItem, so Wine draws its own tray
+        # window in the top-left corner. ShowSystray=0 drops that window but
+        # still docks if a tray appears. The keys are literal: ENVIRON skips
+        # awk's escape processing.
+        hide_wine_systray() {
+          local registry
+          registry=$(mktemp "$prefix/user.reg.XXXXXX")
+          chmod --reference="$prefix/user.reg" "$registry"
+          key='[Software\\Wine\\Explorer]' value='"ShowSystray"=dword:00000000' awk '
+            BEGIN { key = ENVIRON["key"]; value = ENVIRON["value"] }
+            /^\[/ {
+              if (section && !done) { print value; done = 1 }
+              section = (index($0, key) == 1)
+            }
+            section && /^"ShowSystray"=/ { if (!done) { print value; done = 1 }; next }
+            { print }
+            END {
+              if (section && !done) { print value; done = 1 }
+              if (!done) { print ""; print key; print value }
+            }
+          ' "$prefix/user.reg" >"$registry"
+          mv "$registry" "$prefix/user.reg"
+        }
+
         if [[ -f $prefix/user.reg ]] && ! prefix_running; then
           match_dpi_to_monitor_scale
+          hide_wine_systray
         fi
 
         ${text}
