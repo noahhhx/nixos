@@ -1,10 +1,6 @@
-{ lib, ... }:
-let
-  allowIdea = pkg: lib.getName pkg == "idea";
-in
 {
   flake.modules.nixos.intellij = {
-    nixpkgs.config.allowUnfreePredicate = allowIdea;
+    unfreePackages = [ "idea" ];
   };
 
   flake.modules.homeManager.intellij =
