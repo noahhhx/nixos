@@ -17,6 +17,55 @@ let
   hdtConfig = "drive_c/users/steamuser/AppData/Roaming/HearthstoneDeckTracker/config.xml";
   hdtInstallerUrl = "https://github.com/HearthSim/HDT-Releases/releases/latest/download/HDT-Installer.exe";
 
+  # GE-Proton with Wine's per-device mouse button map turned off. On every
+  # XInput2 slave switch, which XWayland sends constantly as the pointer moves
+  # between its absolute and relative devices, Wine's update_device_mapping
+  # (winex11.drv/mouse.c) opens the new source device and reads its button map
+  # with no X error trap. XOpenDevice also finds disabled devices but
+  # XGetDeviceButtonMapping doesn't, so a device that XWayland just disabled
+  # gets XI_BadDevice, and Xlib's default handler exits the process. That
+  # closed HDT at the end of games. Upstream Wine has the same code. Wine then
+  # uses only the core pointer map, which XWayland's devices all share.
+  #
+  # The function is patched to return at once. Wine resolves the real path of
+  # its binaries and ntdll.so to find winex11.so, so bin/ and the unix
+  # libraries are copied and the rest of the tree is linked.
+  protonFor =
+    pkgs:
+    pkgs.runCommand "proton-ge-xwayland-fix" { nativeBuildInputs = [ pkgs.binutils ]; } ''
+      src=${pkgs.proton-ge-bin.steamcompattool}
+      link_except() {
+        local from=$1 to=$2 entry
+        shift 2
+        mkdir -p "$to"
+        for entry in "$from"/*; do
+          [[ " $* " == *" ''${entry##*/} "* ]] || ln -s "$entry" "$to/"
+        done
+      }
+      link_except "$src" "$out" files
+      link_except "$src/files" "$out/files" bin lib
+      link_except "$src/files/lib" "$out/files/lib" wine
+      link_except "$src/files/lib/wine" "$out/files/lib/wine" x86_64-unix i386-unix
+      cp -a "$src/files/bin" "$out/files/bin"
+      for arch in x86_64 i386; do
+        cp -a "$src/files/lib/wine/$arch-unix" "$out/files/lib/wine/$arch-unix"
+        so="$out/files/lib/wine/$arch-unix/winex11.so"
+        chmod u+w "$so"
+        addr=$(nm "$so" | awk '$3 == "update_device_mapping" { print $1 }')
+        if [[ -z $addr ]]; then
+          echo "update_device_mapping not found in $so" >&2
+          exit 1
+        fi
+        # The file offset of the address, from the executable LOAD segment.
+        offset=$(readelf -lW "$so" | awk -v addr=$((16#$addr)) '
+          $1 == "LOAD" && / R E / {
+            off = strtonum($2); vaddr = strtonum($3); size = strtonum($5)
+            if (addr >= vaddr && addr < vaddr + size) print addr - vaddr + off
+          }')
+        printf '\xc3' | dd of="$so" bs=1 seek="$offset" conv=notrunc status=none
+      done
+    '';
+
   # `battlenet` and `hdt` share one prefix, Proton and umu setup, so they can
   # run in one container.
   mkLauncher =
@@ -42,9 +91,10 @@ let
 
         export WINEPREFIX="$prefix"
         export GAMEID=umu-battlenet
-        # GE-Proton from nixpkgs, so the flake lock pins it. umu still
+        # GE-Proton from nixpkgs, so the flake lock pins it, with the
+        # XWayland fix from protonFor. umu still
         # downloads the Steam runtime that this Proton build requires.
-        export PROTONPATH="${pkgs.proton-ge-bin.steamcompattool}"
+        export PROTONPATH="${protonFor pkgs}"
         # Fixes a blank Battle.net login window under Wine.
         export WINE_SIMULATE_WRITECOPY=1
         # Each umu launch gets its own container with its own wineserver.
