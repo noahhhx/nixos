@@ -13,9 +13,12 @@ in
   };
 
   flake.modules.homeManager.tailscale =
-    { config, ... }:
+    { config, pkgs, ... }:
     {
-      services.trayscale.enable = true;
+      services.trayscale = {
+        enable = true;
+        package = pkgs.callPackage ./_trayscale.nix { };
+      };
       home.packages = [ config.services.trayscale.package ];
     };
 }
