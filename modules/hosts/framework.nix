@@ -14,6 +14,7 @@ in
       nixos.secrets
       nixos.eoscam
       nixos.pi-usb-link
+      nixos.bounce
       nixos.battlenet
       ./_facts/framework.nix
     ];
