@@ -13,7 +13,9 @@
 let
   launcher = "drive_c/Program Files (x86)/Battle.net/Battle.net Launcher.exe";
   installerUrl = "https://downloader.battle.net/download/getInstallerForGame?os=win&gameProgram=BATTLENET_APP&version=Live";
-  hdtExe = "drive_c/users/steamuser/AppData/Local/HearthstoneDeckTracker/HearthstoneDeckTracker.exe";
+  # HDT installs with Velopack, which keeps the running version in current/
+  # and swaps it in place on update.
+  hdtExe = "drive_c/users/steamuser/AppData/Local/HearthstoneDeckTracker/current/HearthstoneDeckTracker.exe";
   hdtConfig = "drive_c/users/steamuser/AppData/Roaming/HearthstoneDeckTracker/config.xml";
   hdtInstallerUrl = "https://github.com/HearthSim/HDT-Releases/releases/latest/download/HDT-Installer.exe";
 
@@ -403,17 +405,18 @@ in
         # closed: it reads plugins.xml at start and rewrites it on exit.
         install_plugin() {
           local data="$prefix/drive_c/users/steamuser/AppData/Roaming/HearthstoneDeckTracker"
-          local app stamp started=0 net='C:\windows\Microsoft.NET\Framework64\v4.0.30319' src="${pluginSource}"
+          local version stamp started=0 net='C:\windows\Microsoft.NET\Framework64\v4.0.30319' src="${pluginSource}"
           local -a refs=()
-          app=$(find "$prefix/drive_c/users/steamuser/AppData/Local/HearthstoneDeckTracker" -maxdepth 1 -name 'app-*' -printf '%f\n' | sort -V | tail -n 1)
-          [[ -n $app ]] || return 0
-          stamp="${pluginSource} $app"
+          # Rebuild when HDT updates itself, which changes current/sq.version.
+          version=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$(dirname "$hdt")/sq.version" 2>/dev/null)
+          [[ -n $version ]] || return 0
+          stamp="${pluginSource} $version"
           mkdir -p "$data/Plugins"
 
           if [[ $(cat "$data/Plugins/${pluginFile}.stamp" 2>/dev/null) != "$stamp" ]]; then
             prefix_running || started=1
             for ref in HearthstoneDeckTracker.exe HearthMirror.dll MahApps.Metro.dll; do
-              refs+=("/r:C:\users\steamuser\AppData\Local\HearthstoneDeckTracker\\$app\\$ref")
+              refs+=("/r:C:\users\steamuser\AppData\Local\HearthstoneDeckTracker\current\\$ref")
             done
             rm -f "$data/Plugins/${pluginFile}"
             umu-run "$prefix/drive_c/windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe" \
