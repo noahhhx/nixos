@@ -293,14 +293,18 @@ in
             magick "$src[3]" $out
           '';
 
-      # Seeds settings before HDT's first start, and HDT keeps them. Software
-      # rendering avoids the black and flickering WPF windows that HDT shows
-      # under DXVK.
+      # Seeds settings before HDT's first start, and HDT keeps them. WPF
+      # renders on the GPU through DXVK, which DXVK_CONFIG's shader model
+      # fixes. In software, HDT redraws its game-sized overlay on the CPU and
+      # took over two cores. Animations are off for the same reason.
       seedConfig = pkgs.writeText "hdt-config.xml" ''
         <?xml version="1.0" encoding="utf-8"?>
         <Config>
           <HearthstoneDirectory>C:\Program Files (x86)\Hearthstone</HearthstoneDirectory>
-          <UseHardwareAcceleration>false</UseHardwareAcceleration>
+          <UseHardwareAcceleration>true</UseHardwareAcceleration>
+          <UseAnimations>false</UseAnimations>
+          <OverlayCardAnimations>false</OverlayCardAnimations>
+          <OverlayCardAnimationsOpacity>false</OverlayCardAnimationsOpacity>
           <StartWithWindows>false</StartWithWindows>
         </Config>
       '';
