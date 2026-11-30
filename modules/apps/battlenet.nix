@@ -195,10 +195,13 @@ let
           mv "$registry" "$prefix/user.reg"
         }
 
-        if [[ -f $prefix/user.reg ]] && ! prefix_running; then
-          match_dpi_to_monitor_scale
-          hide_wine_systray
-        fi
+        apply_session_settings() {
+          if [[ -f $prefix/user.reg ]] && ! prefix_running; then
+            match_dpi_to_monitor_scale
+            hide_wine_systray
+          fi
+        }
+        apply_session_settings
 
         ${text}
       '';
@@ -256,10 +259,22 @@ in
         mkdir -p "$prefix"
 
         notify-send "Battle.net" "First run: downloading Proton and the installer. This can take a while."
-        if ! curl --fail --location --retry 3 --output "$cache/Battle.net-Setup.exe" "${installerUrl}" ||
-          ! PROTON_VERB=run umu-run "$cache/Battle.net-Setup.exe"; then
+        fail() {
           notify-send --urgency=critical "Battle.net" "Setup failed. See $log"
           exit 1
+        }
+
+        # The installer starts Battle.net in its own session, so the prefix
+        # must have the DPI and tray settings before it runs. Proton builds
+        # the prefix on its first launch, and wineboot is the smallest launch.
+        PROTON_VERB=run umu-run wineboot || fail
+        for _ in $(seq 30); do prefix_running || break; sleep 1; done
+        prefix_running && fail
+        apply_session_settings
+
+        if ! curl --fail --location --retry 3 --output "$cache/Battle.net-Setup.exe" "${installerUrl}" ||
+          ! PROTON_VERB=run umu-run "$cache/Battle.net-Setup.exe"; then
+          fail
         fi
       '';
     in
