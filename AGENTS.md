@@ -74,6 +74,8 @@ in
 - Switch on the target host: `sudo nixos-rebuild switch --flake .#<host>`
 - Adopt a fresh install on the target host: `./scripts/install.sh <host>`. It copies the installer's `hardware-configuration.nix` to `modules/hosts/_facts/<host>.nix`, commits it, and switches.
 
+To update the system or bump flake inputs, use the `system-update` skill in `.agents/skills/system-update/`.
+
 After any change, run `./scripts/verify.sh`, and finish only when it passes. The `fmt` tier enforces canonical formatting.
 
 **Important**: nix sees only files that git tracks. Run `git add -A` before you verify. Otherwise nix ignores new and renamed modules without an error. The `eval`, `build`, and `vm` tiers fail if untracked `.nix` files exist.
