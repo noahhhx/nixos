@@ -326,63 +326,111 @@ in
         </Config>
       '';
 
-      # An HDT plugin, compiled in the prefix against the installed HDT, so it
-      # survives HDT's self-updates. Hyprland draws fully transparent XWayland
-      # pixels black, so the overlay gets a 1/255 black background instead of
-      # none. The same fix is in EQLogParser (8fec127) and
-      # phibkro/hdt-proton-hyprland. It also realigns the overlay with the
-      # game after Hyprland floats it at a default size. csc.exe from .NET 4.8
-      # only accepts C# 5.
-      pluginName = "Hyprland overlay fixes";
-      pluginFile = "HyprlandOverlay.dll";
-      pluginSource = pkgs.writeText "HyprlandOverlay.cs" ''
+      # Hyprland draws fully transparent XWayland pixels black, so the
+      # overlay gets a 1/255 black background instead of none. The same fix
+      # is in EQLogParser (8fec127) and phibkro/hdt-proton-hyprland. It also
+      # realigns the overlay with the game after Hyprland floats it at a
+      # default size.
+      #
+      # HDT dropped plugin support in 1.61 (30 Nov 2026), so this loads as the
+      # AppDomainManager that HDT's exe.config names, before HDT's Main. It
+      # reaches HDT through reflection, so it doesn't depend on HDT's version.
+      # csc.exe from .NET 4.8 only accepts C# 5.
+      fixName = "HyprlandOverlay";
+      fixFile = "${fixName}.dll";
+      fixSource = pkgs.writeText "HyprlandOverlay.cs" ''
         using System;
-        using System.Windows.Controls;
+        using System.IO;
+        using System.Reflection;
+        using System.Threading;
+        using System.Windows;
         using System.Windows.Media;
-        using Hearthstone_Deck_Tracker;
-        using Hearthstone_Deck_Tracker.Plugins;
-        using Api = Hearthstone_Deck_Tracker.API.Core;
+        using System.Windows.Threading;
 
-        public sealed class HyprlandOverlay : IPlugin
+        public sealed class ${fixName} : AppDomainManager
         {
             static readonly Brush AlphaFloor = Frozen(Color.FromArgb(1, 0, 0, 0));
-            Brush original;
-            bool applied;
+            const BindingFlags Any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance;
+            Window fixedOverlay;
+            MethodInfo gameRect, updatePosition;
+            bool logged;
 
-            public string Name { get { return "${pluginName}"; } }
-            public string Description { get { return "Keeps the overlay transparent and aligned on Hyprland."; } }
-            public string ButtonText { get { return "No settings"; } }
-            public string Author { get { return "nixos config"; } }
-            public Version Version { get { return new Version(1, 0, 0); } }
-            public MenuItem MenuItem { get { return null; } }
-
-            public void OnLoad() { }
-            public void OnButtonPress() { }
-
-            public void OnUnload()
+            public override void InitializeNewDomain(AppDomainSetup setup)
             {
-                var overlay = Api.OverlayWindow;
-                if (overlay != null && applied)
-                    overlay.Background = original;
-                applied = false;
+                if (!AppDomain.CurrentDomain.IsDefaultAppDomain())
+                    return;
+                // WPF isn't up yet. Wait for HDT's Application, then work on
+                // its dispatcher.
+                var wait = new Thread(WaitForApplication);
+                wait.IsBackground = true;
+                wait.Start();
             }
 
-            public void OnUpdate()
+            void WaitForApplication()
             {
-                var overlay = Api.OverlayWindow;
-                if (overlay == null)
-                    return;
-                if (!applied)
+                try
                 {
-                    original = overlay.Background;
-                    overlay.Background = AlphaFloor;
-                    applied = true;
+                    Application app;
+                    while ((app = Application.Current) == null)
+                        Thread.Sleep(500);
+                    app.Dispatcher.BeginInvoke(new Action(delegate
+                    {
+                        var timer = new DispatcherTimer(DispatcherPriority.Background, app.Dispatcher);
+                        timer.Interval = TimeSpan.FromMilliseconds(100);
+                        timer.Tick += delegate { Tick(); };
+                        timer.Start();
+                    }));
                 }
-                var game = User32.GetHearthstoneRect(true);
-                if (game.Width > 0 && game.Height > 0 &&
-                    (overlay.Left != game.Left || overlay.Top != game.Top ||
-                     overlay.Width != game.Width || overlay.Height != game.Height))
-                    overlay.UpdatePosition();
+                catch (Exception e) { Log(e); }
+            }
+
+            void Tick()
+            {
+                try
+                {
+                    Window overlay = null;
+                    foreach (Window window in Application.Current.Windows)
+                        if (window.GetType().FullName == "Hearthstone_Deck_Tracker.Windows.OverlayWindow")
+                            overlay = window;
+                    if (overlay == null)
+                        return;
+                    if (overlay != fixedOverlay)
+                    {
+                        overlay.Background = AlphaFloor;
+                        fixedOverlay = overlay;
+                        var hdt = overlay.GetType().Assembly;
+                        var user32 = hdt.GetType("Hearthstone_Deck_Tracker.User32");
+                        gameRect = user32 == null ? null : user32.GetMethod("GetHearthstoneRect", Any, null, new[] { typeof(bool) }, null);
+                        updatePosition = overlay.GetType().GetMethod("UpdatePosition", Any, null, Type.EmptyTypes, null);
+                    }
+                    if (gameRect == null || updatePosition == null)
+                        return;
+                    var game = gameRect.Invoke(null, new object[] { true });
+                    double left = Get(game, "Left"), top = Get(game, "Top"), width = Get(game, "Width"), height = Get(game, "Height");
+                    if (width > 0 && height > 0 &&
+                        (overlay.Left != left || overlay.Top != top || overlay.Width != width || overlay.Height != height))
+                        updatePosition.Invoke(overlay, null);
+                }
+                catch (Exception e) { Log(e); }
+            }
+
+            static double Get(object o, string name)
+            {
+                return Convert.ToDouble(o.GetType().GetProperty(name).GetValue(o, null));
+            }
+
+            // HDT must keep running, so errors only go to a log, once.
+            void Log(Exception e)
+            {
+                if (logged)
+                    return;
+                logged = true;
+                try
+                {
+                    var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HearthstoneDeckTracker");
+                    File.AppendAllText(Path.Combine(dir, "${fixName}.log"), DateTime.Now + " " + e + Environment.NewLine);
+                }
+                catch { }
             }
 
             static Brush Frozen(Color color)
@@ -393,7 +441,9 @@ in
             }
         }
       '';
-      pluginEntry = "<PluginSettings><FileName>Plugins/${pluginFile}</FileName><IsEnabled>true</IsEnabled><Name>${pluginName}</Name></PluginSettings>";
+      # A missing assembly stops HDT from starting, so the config names it
+      # only after the assembly is in place.
+      fixConfig = ''<appDomainManagerAssembly value="${fixName}, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null" /><appDomainManagerType value="${fixName}" />'';
 
       hdt = mkLauncher pkgs "hdt" ''
         hdt="$prefix/${hdtExe}"
@@ -401,28 +451,23 @@ in
         exec >>"$log" 2>&1
         echo "=== $(date) hdt $*"
 
-        # Builds and enables the plugin when it or HDT changed. HDT must be
-        # closed: it reads plugins.xml at start and rewrites it on exit.
-        install_plugin() {
+        # Builds the overlay fix when its source changed, and puts it into
+        # HDT's current/ with the exe.config entry that loads it. HDT's
+        # self-updates replace current/, so this runs before every start.
+        install_overlay_fix() {
           local data="$prefix/drive_c/users/steamuser/AppData/Roaming/HearthstoneDeckTracker"
-          local version stamp started=0 net='C:\windows\Microsoft.NET\Framework64\v4.0.30319' src="${pluginSource}"
-          local -a refs=()
-          # Rebuild when HDT updates itself, which changes current/sq.version.
-          version=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$(dirname "$hdt")/sq.version" 2>/dev/null)
-          [[ -n $version ]] || return 0
-          stamp="${pluginSource} $version"
-          mkdir -p "$data/Plugins"
+          local current config started=0 net='C:\windows\Microsoft.NET\Framework64\v4.0.30319' src="${fixSource}"
+          current=$(dirname "$hdt")
+          config="$current/HearthstoneDeckTracker.exe.config"
+          mkdir -p "$data"
 
-          if [[ $(cat "$data/Plugins/${pluginFile}.stamp" 2>/dev/null) != "$stamp" ]]; then
+          if [[ $(cat "$data/${fixFile}.stamp" 2>/dev/null) != "$src" ]]; then
             prefix_running || started=1
-            for ref in HearthstoneDeckTracker.exe HearthMirror.dll MahApps.Metro.dll; do
-              refs+=("/r:C:\users\steamuser\AppData\Local\HearthstoneDeckTracker\current\\$ref")
-            done
-            rm -f "$data/Plugins/${pluginFile}"
+            rm -f "$data/${fixFile}"
             umu-run "$prefix/drive_c/windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe" \
               /nologo /target:library \
-              '/out:C:\users\steamuser\AppData\Roaming\HearthstoneDeckTracker\Plugins\${pluginFile}' \
-              "''${refs[@]}" /r:System.Drawing.dll /r:System.Xaml.dll \
+              '/out:C:\users\steamuser\AppData\Roaming\HearthstoneDeckTracker\${fixFile}' \
+              /r:System.Xaml.dll \
               "/r:$net\WPF\PresentationCore.dll" "/r:$net\WPF\PresentationFramework.dll" "/r:$net\WPF\WindowsBase.dll" \
               "Z:''${src//\//\\}" || true
             # A compile that started its own container leaves a wineserver
@@ -430,22 +475,16 @@ in
             if ((started)); then
               for _ in $(seq 30); do prefix_running || break; sleep 1; done
             fi
-            if [[ ! -f "$data/Plugins/${pluginFile}" ]]; then
-              notify-send "Hearthstone Deck Tracker" "Couldn't build the Hyprland overlay plugin. See $log"
+            if [[ ! -f "$data/${fixFile}" ]]; then
+              notify-send "Hearthstone Deck Tracker" "Couldn't build the Hyprland overlay fix. See $log"
               return 0
             fi
-            printf %s "$stamp" >"$data/Plugins/${pluginFile}.stamp"
+            printf %s "$src" >"$data/${fixFile}.stamp"
           fi
 
-          local settings="$data/plugins.xml"
-          if ! grep -qF "Plugins/${pluginFile}" "$settings" 2>/dev/null; then
-            if [[ ! -f $settings ]]; then
-              printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<ArrayOfPluginSettings>${pluginEntry}</ArrayOfPluginSettings>' >"$settings"
-            elif grep -q '</ArrayOfPluginSettings>' "$settings"; then
-              sed -i 's|</ArrayOfPluginSettings>|${pluginEntry}&|' "$settings"
-            else
-              sed -i 's|<ArrayOfPluginSettings\(.*[^/]\) */>|<ArrayOfPluginSettings\1>${pluginEntry}</ArrayOfPluginSettings>|' "$settings"
-            fi
+          cmp -s "$data/${fixFile}" "$current/${fixFile}" || cp "$data/${fixFile}" "$current/${fixFile}"
+          if [[ -f $config ]] && ! grep -qF '<appDomainManagerType' "$config"; then
+            sed -i 's|<runtime>|&${fixConfig}|' "$config"
           fi
         }
 
@@ -460,7 +499,7 @@ in
         if [[ -f "$hdt" ]]; then
           ensure_joinable "Hearthstone Deck Tracker"
           if ! pgrep -f 'HearthstoneDeckTracker\.exe' >/dev/null; then
-            install_plugin
+            install_overlay_fix
           fi
           exec umu-run "$hdt" "$@"
         fi
