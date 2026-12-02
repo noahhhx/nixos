@@ -10,7 +10,9 @@ in
       settings = {
         general = {
           lock_cmd = "pidof hyprlock || hyprlock";
-          before_sleep_cmd = "pidof hyprlock || hyprlock; ${dpmsOff}";
+          # lock-session runs lock_cmd without blocking. hyprlock blocks until
+          # unlock, so a command chained after it runs after the user logs in.
+          before_sleep_cmd = "loginctl lock-session";
           after_sleep_cmd = dpmsOn;
         };
 
