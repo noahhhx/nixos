@@ -1,4 +1,8 @@
-{ ... }:
+let
+  # Hyprland 0.55 parses `hyprctl dispatch` arguments as Lua.
+  dpmsOn = "hyprctl dispatch 'hl.dsp.dpms({ action = \"enable\" })'";
+  dpmsOff = "hyprctl dispatch 'hl.dsp.dpms({ action = \"disable\" })'";
+in
 {
   flake.modules.homeManager.hypridle = {
     services.hypridle = {
@@ -6,8 +10,8 @@
       settings = {
         general = {
           lock_cmd = "pidof hyprlock || hyprlock";
-          before_sleep_cmd = "pidof hyprlock || hyprlock; hyprctl dispatch dpms off";
-          after_sleep_cmd = "hyprctl dispatch dpms on";
+          before_sleep_cmd = "pidof hyprlock || hyprlock; ${dpmsOff}";
+          after_sleep_cmd = dpmsOn;
         };
 
         listener = [
@@ -17,8 +21,8 @@
           }
           {
             timeout = 330;
-            on-timeout = "hyprctl dispatch dpms off";
-            on-resume = "hyprctl dispatch dpms on";
+            on-timeout = dpmsOff;
+            on-resume = dpmsOn;
           }
           {
             timeout = 1800;
