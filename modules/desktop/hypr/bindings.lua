@@ -15,6 +15,8 @@ bind(mainMod .. " + SHIFT + B", hl.dsp.exec_cmd(browser), "Browser")
 bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd(terminal .. " -e btop"), "Activity")
 bind(mainMod .. " + SHIFT + D", hl.dsp.exec_cmd(terminal .. " -e lazydocker"), "Docker")
 bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd("github-desktop"), "Github Desktop")
+bind(mainMod .. " + SHIFT + H", hl.dsp.exec_cmd("herdr-app"), "Herdr")
+bind(mainMod .. " + SHIFT + E", hl.dsp.exec_cmd("zeditor"), "Zed")
 
 bind(mainMod .. " + W", hl.dsp.window.close(), "Close window")
 
