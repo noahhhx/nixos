@@ -13,6 +13,7 @@ in
       nixos.docker
       nixos.secrets
       nixos.eoscam
+      nixos.obs
       nixos.pi-usb-link
       nixos.bounce
       nixos.battlenet
