@@ -3,7 +3,20 @@
   flake.modules.homeManager.github-desktop =
     { pkgs, ... }:
     {
+      # GitHub Desktop runs `git lfs install --skip-repo` at every launch. The
+      # global git config is a read-only home-manager symlink, so that write
+      # fails unless the LFS filters are already declared. The values must
+      # match what git-lfs writes exactly. `programs.git.lfs` uses store paths,
+      # which git-lfs rejects as a mismatch, so the filters are set by hand.
+      programs.git.settings.filter.lfs = {
+        clean = "git-lfs clean -- %f";
+        smudge = "git-lfs smudge -- %f";
+        process = "git-lfs filter-process";
+        required = true;
+      };
+
       home.packages = [
+        pkgs.git-lfs
         # Browser sign-in is broken on Linux in GitHub Desktop 3.5.8. Only the
         # macOS-only `open-url` event handles the OAuth deep link
         # (`x-github-client://oauth?code=…&state=…`). On Linux, the browser hands
