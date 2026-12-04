@@ -197,10 +197,42 @@ let
           mv "$registry" "$prefix/user.reg"
         }
 
+        # HDT turns on background mode for new installs. That mode keeps HDT
+        # in the tray when closed, forces self-updates, and restarts HDT in
+        # the background to apply them. Restarts skip the hdt launcher, so
+        # they lose the overlay fix and draw black. HDT can't manage its Run
+        # key under Wine, so the key the installer left starts HDT with every
+        # session. Keep HDT to explicit starts, and leave updates manual.
+        restrain_hdt() {
+          local registry config="$prefix/${hdtConfig}" setting
+          registry=$(mktemp "$prefix/user.reg.XXXXXX")
+          chmod --reference="$prefix/user.reg" "$registry"
+          key='[Software\\Microsoft\\Windows\\CurrentVersion\\Run]' awk '
+            BEGIN { key = ENVIRON["key"] }
+            /^\[/ { section = (index($0, key) == 1) }
+            section && /^"Hearthstone Deck Tracker"=/ { next }
+            { print }
+          ' "$prefix/user.reg" >"$registry"
+          mv "$registry" "$prefix/user.reg"
+
+          [[ -f $config ]] || return 0
+          for setting in BackgroundBehavior=Custom BackgroundModeOptedOut=true CheckForUpdates=false \
+            StartWithWindows=false StartWithWindowsOptedOut=true CloseToTray=false MinimizeToTray=false; do
+            name=''${setting%%=*} value=''${setting#*=} awk '
+              BEGIN { name = ENVIRON["name"]; element = "  <" name ">" ENVIRON["value"] "</" name ">" }
+              $0 ~ "^[ \t]*<" name "[ >/]" { print element; done = 1; next }
+              /^<\/Config>/ && !done { print element; done = 1 }
+              { print }
+            ' "$config" >"$config.tmp"
+            mv "$config.tmp" "$config"
+          done
+        }
+
         apply_session_settings() {
           if [[ -f $prefix/user.reg ]] && ! prefix_running; then
             match_dpi_to_monitor_scale
             hide_wine_systray
+            restrain_hdt
           fi
         }
         apply_session_settings
@@ -323,6 +355,8 @@ in
           <OverlayCardAnimations>false</OverlayCardAnimations>
           <OverlayCardAnimationsOpacity>false</OverlayCardAnimationsOpacity>
           <StartWithWindows>false</StartWithWindows>
+          <BackgroundBehavior>Custom</BackgroundBehavior>
+          <CheckForUpdates>false</CheckForUpdates>
         </Config>
       '';
 
@@ -544,8 +578,8 @@ in
           install -m 644 ${seedConfig} "$config"
         fi
 
-        # The official installer. HDT updates itself from then on, and the
-        # installer starts it when it finishes.
+        # The official installer. It starts HDT when it finishes. Later
+        # updates are manual, through HDT's "Check for updates".
         if ! curl --fail --location --retry 3 --output "$cache/HDT-Installer.exe" "${hdtInstallerUrl}" ||
           ! umu-run "$cache/HDT-Installer.exe"; then
           fail
