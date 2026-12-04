@@ -61,6 +61,7 @@ in
       lazygit
       herdr
       vesktop
+      vlc
     ];
   };
 }
