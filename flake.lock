@@ -231,11 +231,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796144033,
-        "narHash": "sha256-9bxuDcgmWzudQL0SYHn50eKWgkJ9aAf5j2OWGLgnKnY=",
+        "lastModified": 1796809584,
+        "narHash": "sha256-eq9ss8edphGOxD7kqKManMOwh9JKwb2Q9PbSbxEEe1Y=",
         "owner": "noahhhx",
         "repo": "pi-shop",
-        "rev": "08f98fe854ecbee1928af190bbc941b1e62193be",
+        "rev": "0a347de08fec32a766c79a57e0b4ae2150cd11c9",
         "type": "github"
       },
       "original": {
