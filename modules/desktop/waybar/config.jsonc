@@ -72,6 +72,11 @@
     "on-click": "kitty --single-instance --listen-on unix:@kitty --class wlctl wlctl"
   },
   "battery": {
+    // Pin to the laptop battery. Unpinned, waybar 0.15.0 watches every
+    // power_supply (e.g. hidpp_battery_0 from a Logitech receiver) and aborts
+    // when one vanishes on unplug (Alexays/Waybar#4904, #5256).
+    "bat": "BAT1",
+    "adapter": "ACAD",
     "format": "{capacity}% {icon}",
     "format-plugged": "",
     "format-icons": {
