@@ -15,6 +15,8 @@
           name: _: lib.nameValuePair ".pi/agent/skills/${name}" { source = ./skills + "/${name}"; }
         ) (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./skills))
         // {
+          ".pi/agent/extensions/keep-awake.ts".source = ./extensions/keep-awake.ts;
+
           # Project-level MCP servers for ~/dev/mimos. The API serves MCP at
           # /mcp and signs agents in through Keycloak's public `mimos-agent`
           # client; Keycloak accepts any loopback port (mimos ADR-0014).
