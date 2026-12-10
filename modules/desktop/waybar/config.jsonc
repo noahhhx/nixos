@@ -89,6 +89,7 @@
     // when one vanishes on unplug (Alexays/Waybar#4904, #5256).
     "bat": "BAT1",
     "adapter": "ACAD",
+    "on-click": "waybar-power-profile",
     "format": "{capacity}% {icon}",
     "format-plugged": "",
     "format-icons": {

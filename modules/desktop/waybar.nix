@@ -21,6 +21,16 @@
           name = "waybar-calendar";
           text = builtins.readFile ./waybar/calendar.sh;
         })
+        (pkgs.writeShellApplication {
+          name = "waybar-power-profile";
+          runtimeInputs = [
+            pkgs.power-profiles-daemon
+            pkgs.gnused
+            pkgs.gnugrep
+            pkgs.coreutils
+          ];
+          text = builtins.readFile ./waybar/power-profile.sh;
+        })
       ];
 
       xdg.configFile = {
