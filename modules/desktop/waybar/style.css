@@ -45,6 +45,16 @@
   margin-right: 17px;
 }
 
+#idle_inhibitor {
+  margin-right: 16px;
+  opacity: 0.4;
+}
+
+#idle_inhibitor.activated {
+  color: #f5f5f5;
+  opacity: 1;
+}
+
 #network {
   margin-right: 13px;
 }

@@ -12,6 +12,7 @@
   ],
   "modules-right": [
     "group/tray-expander",
+    "idle_inhibitor",
     "bluetooth",
     "network",
     "pulseaudio",
@@ -41,6 +42,17 @@
       "4": [],
       "5": []
     }
+  },
+  "idle_inhibitor": {
+    // hypridle honours the Wayland idle inhibitor, so while this is on the
+    // screen never locks, blanks, or suspends on idle.
+    "format": "{icon}",
+    "format-icons": {
+      "activated": "󰅶",
+      "deactivated": "󰅶"
+    },
+    "tooltip-format-activated": "Staying awake",
+    "tooltip-format-deactivated": "Idle sleep allowed"
   },
   "cpu": {
     "interval": 5,
