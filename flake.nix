@@ -2,7 +2,7 @@
   description = "NixOS configuration following the Dendritic pattern";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
     flake-parts = {
       url = "github:hercules-ci/flake-parts";
@@ -12,7 +12,7 @@
     import-tree.url = "github:denful/import-tree";
 
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

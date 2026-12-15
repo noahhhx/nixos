@@ -1,8 +1,8 @@
-# Gotchas this file deliberately avoids (regreet 0.3.0):
+# Gotchas this file deliberately avoids (regreet 0.5.0):
 #   - CSS widget names are the relm4 `#[name = ...]` ones from regreet's
 #     templates.rs: #background (the wallpaper picture), #clock_frame,
 #     #message_label, #login_button, #cancel_button, #user_toggle,
-#     #sess_toggle, #error_info. The login box and clock frame also carry
+#     #sess_toggle, #notif_info. The login box and clock frame also carry
 #     the "background" CSS class, so `frame.background` targets them
 #     without also catching the window.
 #   - The login panel's contents are a `gtk::Grid` with a hardcoded
@@ -15,7 +15,7 @@
   flake.modules.nixos.regreet =
     { pkgs, ... }:
     {
-      programs.regreet = {
+      services.displayManager.regreet = {
         enable = true;
 
         settings = {
@@ -188,7 +188,7 @@
             border-style: none;
             color: rgba(243, 139, 168, 1.0);
           }
-          #error_label {
+          #notif_label {
             color: rgba(243, 139, 168, 1.0);
           }
 

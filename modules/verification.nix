@@ -27,7 +27,7 @@ in
   perSystem =
     { pkgs, ... }:
     {
-      formatter = pkgs.nixfmt-rfc-style;
+      formatter = pkgs.nixfmt;
 
       checks =
         (lib.mapAttrs' (
@@ -163,7 +163,9 @@ in
                   machine.succeed(
                     "test -f /run/current-system/sw/share/dbus-1/services/org.freedesktop.secrets.service"
                   )
-                  machine.succeed("grep -q gnome_keyring /etc/pam.d/greetd")
+                  machine.succeed("grep -Eq '^auth +substack +login' /etc/pam.d/greetd")
+                  machine.succeed("grep -Eq '^auth +optional +.*pam_gnome_keyring.so' /etc/pam.d/login")
+                  machine.succeed("grep -Eq '^session +optional +.*pam_gnome_keyring.so' /etc/pam.d/login")
 
                   ${
                     if hasPPD then

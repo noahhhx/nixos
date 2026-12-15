@@ -88,7 +88,7 @@
       # wins a collision, so the wrapper must come first. Otherwise every
       # terminal runs plain zsh with no ZDOTDIR, and zsh-newuser-install
       # reports "no zsh startup files".
-      environment.systemPackages = lib.mkBefore [ self.packages.${pkgs.system}.zsh ];
+      environment.systemPackages = lib.mkBefore [ self.packages.${pkgs.stdenv.hostPlatform.system}.zsh ];
 
       programs.zsh = {
         enable = true;
@@ -99,6 +99,6 @@
         histSize = 10000;
       };
 
-      users.defaultUserShell = self.packages.${pkgs.system}.zsh;
+      users.defaultUserShell = self.packages.${pkgs.stdenv.hostPlatform.system}.zsh;
     };
 }

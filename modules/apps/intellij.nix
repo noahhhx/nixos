@@ -1,11 +1,11 @@
 {
   flake.modules.nixos.intellij = {
-    unfreePackages = [ "idea" ];
+    unfreePackages = [ "intellij-idea" ];
   };
 
   flake.modules.homeManager.intellij =
     { pkgs, ... }:
     {
-      home.packages = [ pkgs.jetbrains.idea ];
+      home.packages = [ pkgs.intellij-idea ];
     };
 }

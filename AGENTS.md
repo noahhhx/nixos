@@ -66,7 +66,7 @@ in
 ## Commands
 
 - Verify a change: `./scripts/verify.sh` runs `fmt` and `eval`. `./scripts/verify.sh all` adds `build` and `vm`. Both work with nix or docker on any machine. See [Verification system](#verification-system).
-- Format code: `./scripts/verify.sh --fix fmt`. The canonical style is `nixfmt-rfc-style`.
+- Format code: `./scripts/verify.sh --fix fmt`. The canonical style is `nixfmt` (the RFC 166 style).
 - Build a host: `nix build .#nixosConfigurations.<host>.config.system.build.toplevel`
 - Build every check and run the VM tests: `nix flake check`. On a host that is not NixOS, nix.conf needs `system-features = kvm nixos-test big-parallel`. `./scripts/verify.sh` sets that for you.
 - Evaluate without building: `nix flake check --no-build`
@@ -97,7 +97,7 @@ After any change, run `./scripts/verify.sh`, and finish only when it passes. The
 
 | Tier    | What it proves                                          | How it runs                                                  |
 | ------- | ------------------------------------------------------- | ------------------------------------------------------------ |
-| `fmt`   | every `.nix` file is canonically formatted              | `nix fmt -- --check <files>` with `nixfmt-rfc-style`         |
+| `fmt`   | every `.nix` file is canonically formatted              | `nix fmt -- --check <files>` with `nixfmt`                   |
 | `eval`  | the whole flake evaluates, including every host         | `nix flake check --no-build`                                 |
 | `build` | every host's full system closure builds                 | `nix build .#checks.<system>.toplevel-<host>`                |
 | `vm`    | every host boots and starts its services in a VM        | `nix build .#checks.<system>.vm-test-<host>`. Building this check **runs** a NixOS test that boots the host headless in QEMU. The test asserts `multi-user.target`, the greeter, home-manager, and the services the host enables. |
@@ -115,7 +115,7 @@ When `nix` is not on PATH, the runner creates a persistent privileged container 
 ### Where it lives
 
 - `modules/verification.nix` is the flake-parts module that defines, per system:
-  - `formatter.<system>`: `nixfmt-rfc-style`
+  - `formatter.<system>`: `nixfmt`
   - `checks.<system>.toplevel-<host>` and `checks.<system>.vm-test-<host>`: one pair for each entry in the `hosts` option. `modules/hosts.nix` declares that option, and any module can read it or add hosts.
   - `packages.<system>.vm-<host>`: an interactive VM runner (`nix run .#vm-<host>`)
   - `apps.<system>.verify`: a wrapper around `scripts/verify.sh`

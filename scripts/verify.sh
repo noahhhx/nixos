@@ -16,7 +16,7 @@
 #   ./scripts/verify.sh --clean        delete the persistent Docker container
 #
 # Tiers:
-#   fmt    all .nix files are canonically formatted (nixfmt-rfc-style)
+#   fmt    all .nix files are canonically formatted (nixfmt)
 #   eval   the whole flake evaluates (nix flake check --no-build)
 #   build  every host's system closure builds (checks.<sys>.toplevel-<host>)
 #   vm     every host boots and starts its services in a headless QEMU VM
@@ -149,10 +149,10 @@ tier_fmt() {
   ensure_lock
   if (( FIX )); then
     run nix fmt -- $files
-    pass "formatted (nixfmt-rfc-style)"
+    pass "formatted (nixfmt)"
   else
     if run nix fmt -- --check $files; then
-      pass "formatting ok (nixfmt-rfc-style)"
+      pass "formatting ok (nixfmt)"
     else
       die "some files are not formatted. To fix them, run ./scripts/verify.sh --fix fmt"
     fi
