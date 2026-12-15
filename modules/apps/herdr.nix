@@ -2,17 +2,17 @@ let
   # Official release builds: building from source needs Zig and a vendored
   # ghostty build. Hashes come from each release's manifest.
   core = {
-    version = "0.1.20";
+    version = "0.1.23";
     sha256 = {
-      x86_64-linux = "ac6b86890c451a37584620aaa438b71bc0d0bd430a2e7c1d7e095f052c414e74";
-      aarch64-linux = "5f3037379d15cc76cfc72d2fd1a4262ea1c5b24df278bf7cfd8adcff7b914862";
+      x86_64-linux = "c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d";
+      aarch64-linux = "7ea2d4a3ed1d5b8b93331f72666aabf6e219dc73c1791a84ab4ff4a6ef93483d";
     };
   };
   app = {
-    version = "0.1.15";
+    version = "0.1.21";
     sha256 = {
-      x86_64-linux = "f99e1e04be82c0e10b2f69ee7403ca34386f480d92511df5865af4703e7655dd";
-      aarch64-linux = "0e5fd95a056452ec31e32fe6aa5a47a8b1d42020ae8f3a10cda2e0a1001d4124";
+      x86_64-linux = "bcd5055b2309268cdd9e7fa4b6ddfa3e3abc5c6ffb133dcbe61cea44a4a51d35";
+      aarch64-linux = "cf5f607729cbd2a67142ceeadfb0806cef07c7367e4e87dc3800e53efb8bbfa2";
     };
   };
 
