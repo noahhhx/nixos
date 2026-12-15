@@ -17,6 +17,7 @@ in
       nixos.pi-usb-link
       nixos.bounce
       nixos.battlenet
+      nixos.steam
       ./_facts/framework.nix
     ];
 
