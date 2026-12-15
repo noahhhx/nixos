@@ -26,6 +26,8 @@ Read the input names from `flake.nix`. Bump `nixpkgs` and `home-manager` togethe
 
 Herdr is pinned outside `flake.lock`, so a full update also runs `./scripts/update-herdr`. It rewrites `modules/apps/_herdr-releases.json` to the latest herdr-core and herdr-app releases. Review and commit that file like an input bump, as `herdr: update herdr-core to <v> and herdr-app to <v>`.
 
+An input whose URL in `flake.nix` names a release tag, such as `umu` at `umu-launcher/1.4.4`, never moves either. Compare each tag with `gh release list -R <owner>/<repo> --limit 3`, and to bump one, change the tag in `flake.nix` and run `nix flake update <input>`.
+
 ## 3. Review what changed
 
 ```sh
