@@ -18,10 +18,26 @@
 
       programs.steam = {
         enable = true;
-        # Proton's native Wayland driver instead of XWayland. A game that
-        # misbehaves under it can opt out with the launch option
-        # `PROTON_ENABLE_WAYLAND=0 %command%`.
-        package = pkgs.steam.override { extraEnv.PROTON_ENABLE_WAYLAND = "1"; };
+        package = pkgs.steam.override {
+          # Proton's native Wayland driver instead of XWayland. A game that
+          # misbehaves under it can opt out with the launch option
+          # `PROTON_ENABLE_WAYLAND=0 %command%`.
+          extraEnv.PROTON_ENABLE_WAYLAND = "1";
+          # The Steam client runs on XWayland, which Hyprland draws unscaled
+          # (force_zero_scaling), and X11 has one scale for every monitor. So
+          # Steam takes the focused monitor's scale when it starts, and keeps
+          # it until it quits. The client reads it through SDL3, which would
+          # otherwise take GDK_SCALE=1 from Hyprland's environment.
+          extraPreBwrapCmds = ''
+            if [[ -z ''${SDL_VIDEO_X11_SCALING_FACTOR:-} ]]; then
+              scale=$(${config.programs.hyprland.package}/bin/hyprctl monitors -j 2>/dev/null |
+                ${pkgs.jq}/bin/jq -r '.[] | select(.focused) | (.scale * 100 | round) / 100' 2>/dev/null) || scale=
+              if [[ $scale =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+                export SDL_VIDEO_X11_SCALING_FACTOR=$scale
+              fi
+            fi
+          '';
+        };
         extraCompatPackages = [ pkgs.proton-ge-bin ];
       };
 
