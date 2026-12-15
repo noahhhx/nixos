@@ -24,6 +24,8 @@ If the working tree already has changes, especially to `flake.lock`, stop and as
 
 Read the input names from `flake.nix`. Bump `nixpkgs` and `home-manager` together, because home-manager's release branch tracks nixpkgs.
 
+Herdr is pinned outside `flake.lock`, so a full update also runs `./scripts/update-herdr`. It rewrites `modules/apps/_herdr-releases.json` to the latest herdr-core and herdr-app releases. Review and commit that file like an input bump, as `herdr: update herdr-core to <v> and herdr-app to <v>`.
+
 ## 3. Review what changed
 
 ```sh

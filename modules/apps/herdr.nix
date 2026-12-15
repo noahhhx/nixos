@@ -1,20 +1,8 @@
 let
   # Official release builds: building from source needs Zig and a vendored
-  # ghostty build. Hashes come from each release's manifest.
-  core = {
-    version = "0.1.23";
-    sha256 = {
-      x86_64-linux = "c2779a183d8dae5183e08a3492b7fcb24e95d5da26386428365a884a9c02066d";
-      aarch64-linux = "7ea2d4a3ed1d5b8b93331f72666aabf6e219dc73c1791a84ab4ff4a6ef93483d";
-    };
-  };
-  app = {
-    version = "0.1.21";
-    sha256 = {
-      x86_64-linux = "bcd5055b2309268cdd9e7fa4b6ddfa3e3abc5c6ffb133dcbe61cea44a4a51d35";
-      aarch64-linux = "cf5f607729cbd2a67142ceeadfb0806cef07c7367e4e87dc3800e53efb8bbfa2";
-    };
-  };
+  # ghostty build. `nix flake update` never moves these pins;
+  # scripts/update-herdr rewrites them from each release's manifest.
+  inherit (builtins.fromJSON (builtins.readFile ./_herdr-releases.json)) core app;
 
   release =
     pkgs: kind: r:

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+#
+# Pin herdr-core and herdr-app to their latest releases.
+#
+# herdr.nix fetches official release tarballs, so `nix flake update` never
+# moves them. This rewrites modules/apps/_herdr-releases.json from each
+# release manifest (https://releases.herdr.dev/<kind>/latest.json).
+#
+set -euo pipefail
+command -v jq >/dev/null || exec nix shell nixpkgs#jq nixpkgs#curl -c "$0" "$@"
+
+out="$(dirname "$0")/../modules/apps/_herdr-releases.json"
+pin() {
+  curl -fsS "https://releases.herdr.dev/$1/latest.json" | jq '{
+    version,
+    sha256: {
+      "x86_64-linux": .targets["linux-x86_64"].sha256,
+      "aarch64-linux": .targets["linux-aarch64"].sha256
+    }
+  }'
+}
+jq -n --argjson core "$(pin core)" --argjson app "$(pin app)" '{ core: $core, app: $app }' >"$out.tmp"
+mv "$out.tmp" "$out"
+jq -r 'to_entries[] | "herdr-\(.key) \(.value.version)"' "$out"
