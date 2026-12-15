@@ -19,6 +19,7 @@
             pkgs.power-profiles-daemon
             pkgs.gnused
             pkgs.gnugrep
+            pkgs.gawk
             pkgs.coreutils
           ];
           text = builtins.readFile ./waybar/power-profile.sh;
