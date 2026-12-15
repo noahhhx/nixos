@@ -62,6 +62,7 @@ in
       herdr
       vesktop
       vlc
+      gwenview
     ];
   };
 }
