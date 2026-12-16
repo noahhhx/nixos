@@ -26,15 +26,14 @@
           # The Steam client runs on XWayland, which Hyprland draws unscaled
           # (force_zero_scaling), and X11 has one scale for every monitor. So
           # Steam takes the focused monitor's scale when it starts, and keeps
-          # it until it quits. The client reads it through SDL3, which would
-          # otherwise take GDK_SCALE=1 from Hyprland's environment.
+          # it until it quits. The client UI is a Chromium webhelper, which
+          # reads its scale from the X server's Xft.dpi resource. That resource
+          # is server-wide, so XWayland apps started later see it too.
           extraPreBwrapCmds = ''
-            if [[ -z ''${SDL_VIDEO_X11_SCALING_FACTOR:-} ]]; then
-              scale=$(${config.programs.hyprland.package}/bin/hyprctl monitors -j 2>/dev/null |
-                ${pkgs.jq}/bin/jq -r '.[] | select(.focused) | (.scale * 100 | round) / 100' 2>/dev/null) || scale=
-              if [[ $scale =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
-                export SDL_VIDEO_X11_SCALING_FACTOR=$scale
-              fi
+            dpi=$(${config.programs.hyprland.package}/bin/hyprctl monitors -j 2>/dev/null |
+              ${pkgs.jq}/bin/jq -r '.[] | select(.focused) | .scale * 96 | round' 2>/dev/null) || dpi=
+            if [[ $dpi =~ ^[0-9]+$ ]]; then
+              echo "Xft.dpi: $dpi" | ${pkgs.xrdb}/bin/xrdb -nocpp -merge 2>/dev/null || true
             fi
           '';
         };
