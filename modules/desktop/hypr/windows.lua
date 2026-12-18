@@ -106,6 +106,16 @@ hl.window_rule({
     center = true,
 })
 
+-- RuneLite sizes its window from its own game size setting, scaled for
+-- the monitor it started on, so only float and center it.
+hl.window_rule({
+    name  = "runelite-float",
+    match = { class = "^net-runelite-client-RuneLite$" },
+
+    float  = true,
+    center = true,
+})
+
 hl.window_rule({
     name  = "powr-float",
     match = { class = "^powr$" },

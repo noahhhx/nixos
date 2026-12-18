@@ -28,6 +28,7 @@ in
         homeManager.tailscale
         homeManager.battlenet
         homeManager.hearthstone-deck-tracker
+        homeManager.runelite
       ];
     };
 
