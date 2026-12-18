@@ -16,8 +16,8 @@
         (pkgs.writeShellApplication {
           name = "waybar-power-profile";
           runtimeInputs = [
-            pkgs.power-profiles-daemon
-            pkgs.gnused
+            pkgs.systemd
+            pkgs.jq
             pkgs.gnugrep
             pkgs.gawk
             pkgs.coreutils
