@@ -18,10 +18,56 @@
 # takes whole scales and truncates the rest, so 1.67 would draw at 1x. The
 # command rounds the focused monitor's scale instead: 2x on the laptop, 1x
 # on the external monitor. The scale holds until RuneLite restarts.
+#
+# runelite.sideloadedPlugins loads plugin packages that aren't on the Plugin
+# Hub, such as those from the tool-leprechaun flake. Each package holds its
+# JARs in share/runelite/sideloaded-plugins. RuneLite loads them from
+# ~/.runelite/sideloaded-plugins only in developer mode, and it refuses
+# developer mode whenever the launcher started the client. So with any plugins set, the command skips the launcher and starts
+# the client JARs that the launcher last downloaded, with -ea and
+# --developer-mode. After a weekly game update, clear the list and start once
+# through the launcher to download the new client.
+#
+# Bolt sets HOME to its own data directory, but Java reads user.home from
+# passwd, so RuneLite's files stay under the real home directory.
 {
   flake.modules.homeManager.runelite =
-    { osConfig, pkgs, ... }:
+    {
+      config,
+      lib,
+      osConfig,
+      pkgs,
+      ...
+    }:
     let
+      plugins = config.runelite.sideloadedPlugins;
+      runeliteDir = "${config.home.homeDirectory}/.runelite";
+
+      launch =
+        if plugins == [ ] then
+          ''exec ${pkgs.runelite}/bin/runelite --scale "''${scale:-1}" "$@"''
+        else
+          ''
+            shopt -s nullglob
+            jars=(${runeliteDir}/repository2/*.jar)
+            if ((''${#jars[@]} == 0)); then
+              echo "No RuneLite client in ${runeliteDir}/repository2; start once without sideloaded plugins." >&2
+              exit 1
+            fi
+            export LD_LIBRARY_PATH=${
+              lib.makeLibraryPath [
+                pkgs.libGL
+                pkgs.libxxf86vm
+              ]
+            }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+            # The JVM options are the launcher's own.
+            exec ${pkgs.jre}/bin/java -ea -cp "$(IFS=:; echo "''${jars[*]}")" \
+              -Xmx768m -Xss2m -XX:CompileThreshold=1500 \
+              --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED \
+              -Dsun.java2d.uiScale="''${scale:-1}" -Dsun.java2d.opengl=false \
+              net.runelite.client.RuneLite --developer-mode "$@"
+          '';
+
       runelite = pkgs.writeShellApplication {
         name = "runelite-scaled";
         runtimeInputs = [
@@ -32,7 +78,7 @@
         text = ''
           scale=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused) | .scale' |
             awk '{ s = int($1 + 0.5); print (s < 1 ? 1 : s) }') || true
-          exec ${pkgs.runelite}/bin/runelite --scale "''${scale:-1}" "$@"
+          ${launch}
         '';
       };
 
@@ -80,9 +126,24 @@
       };
     in
     {
+      options.runelite.sideloadedPlugins = lib.mkOption {
+        type = lib.types.listOf lib.types.package;
+        default = [ ];
+        description = "Packages whose share/runelite/sideloaded-plugins JARs RuneLite side-loads in developer mode.";
+      };
+
+      config.home.file.".runelite/sideloaded-plugins" = lib.mkIf (plugins != [ ]) {
+        source = pkgs.symlinkJoin {
+          name = "runelite-sideloaded-plugins";
+          paths = plugins;
+          stripPrefix = "/share/runelite/sideloaded-plugins";
+        };
+        recursive = true;
+      };
+
       # The wrapper comes first, so it shadows Bolt's own bin/bolt-launcher,
       # which Bolt's desktop entry starts through PATH.
-      home.packages = [
+      config.home.packages = [
         (pkgs.symlinkJoin {
           name = "bolt-launcher-with-runelite";
           paths = [

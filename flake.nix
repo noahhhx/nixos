@@ -49,6 +49,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    tool-leprechaun = {
+      url = "github:noahhhx/tool-leprechaun";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     # nixpkgs 26.05 ships umu 1.4.0, which can't fetch current GE-Proton
     # releases or the steamrt4 runtime that GE-Proton 11 needs.
     umu = {

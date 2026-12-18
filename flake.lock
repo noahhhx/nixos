@@ -277,6 +277,7 @@
         "pi-shop": "pi-shop",
         "powr": "powr",
         "sops-nix": "sops-nix",
+        "tool-leprechaun": "tool-leprechaun",
         "umu": "umu",
         "walker": "walker",
         "wlctl": "wlctl",
@@ -330,6 +331,26 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default-linux",
+        "type": "github"
+      }
+    },
+    "tool-leprechaun": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797628592,
+        "narHash": "sha256-W1o47us+g/nKxHz5F4uD22aIOzmO2TaZ2MMXSMwbuEU=",
+        "owner": "noahhhx",
+        "repo": "tool-leprechaun",
+        "rev": "1195d753bb9127e3d40eca6c0dd98d070f09a114",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noahhhx",
+        "repo": "tool-leprechaun",
         "type": "github"
       }
     },

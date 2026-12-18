@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, inputs, ... }:
 let
   inherit (config.flake.modules) nixos homeManager;
 in
@@ -29,6 +29,10 @@ in
         homeManager.battlenet
         homeManager.hearthstone-deck-tracker
         homeManager.runelite
+      ];
+      runelite.sideloadedPlugins = with inputs.tool-leprechaun.packages.x86_64-linux; [
+        hello-world
+        goodbye-world
       ];
     };
 
