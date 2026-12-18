@@ -107,13 +107,26 @@ hl.window_rule({
 })
 
 -- RuneLite sizes its window from its own game size setting, scaled for
--- the monitor it started on, so only float and center it.
+-- the monitor it started on, so only float and center it. Its tooltips and
+-- popups share the class but have titles like win3, so match the title too,
+-- or the rule would center every tooltip.
 hl.window_rule({
     name  = "runelite-float",
-    match = { class = "^net-runelite-client-RuneLite$" },
+    match = { class = "^net-runelite-client-RuneLite$", title = "^RuneLite" },
 
     float  = true,
     center = true,
+})
+
+-- Java draws tooltips as separate XWayland windows under the cursor. When one
+-- takes focus, RuneLite loses hover and hides it, then shows it again, so the
+-- tooltip and the border flicker. Keep focus on RuneLite.
+hl.window_rule({
+    name  = "runelite-tooltips",
+    match = { class = "^net-runelite-client-RuneLite$", title = "^win[0-9]+$" },
+
+    no_focus         = true,
+    no_initial_focus = true,
 })
 
 hl.window_rule({
