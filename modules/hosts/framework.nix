@@ -33,6 +33,7 @@ in
       runelite.sideloadedPlugins = with inputs.tool-leprechaun.packages.x86_64-linux; [
         hello-world
         goodbye-world
+        familiar
       ];
     };
 

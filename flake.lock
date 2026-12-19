@@ -341,11 +341,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797628592,
-        "narHash": "sha256-W1o47us+g/nKxHz5F4uD22aIOzmO2TaZ2MMXSMwbuEU=",
+        "lastModified": 1797665357,
+        "narHash": "sha256-wlm2/A2olRUXodZDZ+5IqJd9eVMjJsa9Euw4L0vq/NM=",
         "owner": "noahhhx",
         "repo": "tool-leprechaun",
-        "rev": "1195d753bb9127e3d40eca6c0dd98d070f09a114",
+        "rev": "38987ed6121c0fb7d6cd2a8024d3cfd3d76444df",
         "type": "github"
       },
       "original": {
