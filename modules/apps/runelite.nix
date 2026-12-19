@@ -23,10 +23,13 @@
 # Hub, such as those from the tool-leprechaun flake. Each package holds its
 # JARs in share/runelite/sideloaded-plugins. RuneLite loads them from
 # ~/.runelite/sideloaded-plugins only in developer mode, and it refuses
-# developer mode whenever the launcher started the client. So with any plugins set, the command skips the launcher and starts
-# the client JARs that the launcher last downloaded, with -ea and
-# --developer-mode. After a weekly game update, clear the list and start once
-# through the launcher to download the new client.
+# developer mode whenever the launcher started the client. So with any
+# plugins set, the command runs the launcher only to update the client: in
+# its JVM launch mode it downloads and verifies the client, then starts it
+# with RUNELITE_VMARGS appended to the java command, and -version makes that
+# java exit instead. The command then starts those client JARs itself, with
+# -ea and --developer-mode. Neither the launch mode nor RUNELITE_VMARGS is
+# saved to the launcher's settings.
 #
 # Bolt sets HOME to its own data directory, but Java reads user.home from
 # passwd, so RuneLite's files stay under the real home directory.
@@ -48,10 +51,12 @@
           ''exec ${pkgs.runelite}/bin/runelite --scale "''${scale:-1}" "$@"''
         else
           ''
+            RUNELITE_VMARGS=-version ${pkgs.runelite}/bin/runelite --launch-mode=JVM >/dev/null ||
+              echo "RuneLite launcher failed to update the client; starting the last one it downloaded." >&2
             shopt -s nullglob
             jars=(${runeliteDir}/repository2/*.jar)
             if ((''${#jars[@]} == 0)); then
-              echo "No RuneLite client in ${runeliteDir}/repository2; start once without sideloaded plugins." >&2
+              echo "No RuneLite client in ${runeliteDir}/repository2." >&2
               exit 1
             fi
             export LD_LIBRARY_PATH=${
