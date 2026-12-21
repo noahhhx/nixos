@@ -34,6 +34,7 @@ in
         hello-world
         goodbye-world
         familiar
+        character-info
       ];
     };
 
