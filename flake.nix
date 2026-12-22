@@ -54,6 +54,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # RuneLite plugin without a flake; modules/apps/mobcheck.nix builds it.
+    mobcheck = {
+      url = "github:xuanmn/MobCheck";
+      flake = false;
+    };
+
     # nixpkgs 26.05 ships umu 1.4.0, which can't fetch current GE-Proton
     # releases or the steamrt4 runtime that GE-Proton 11 needs.
     umu = {

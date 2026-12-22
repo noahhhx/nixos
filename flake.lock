@@ -133,6 +133,22 @@
         "type": "github"
       }
     },
+    "mobcheck": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797667215,
+        "narHash": "sha256-fsemDkZORmuFNlvECmqF66zq6/BRYixhqHncIgQmbbA=",
+        "owner": "xuanmn",
+        "repo": "MobCheck",
+        "rev": "8bec1fd988bb643b5449e58377403ee5591f481d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "xuanmn",
+        "repo": "MobCheck",
+        "type": "github"
+      }
+    },
     "nix-claude-code": {
       "inputs": {
         "nixpkgs": [
@@ -271,6 +287,7 @@
         "flake-parts": "flake-parts",
         "home-manager": "home-manager",
         "import-tree": "import-tree",
+        "mobcheck": "mobcheck",
         "nix-index-database": "nix-index-database",
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_2",

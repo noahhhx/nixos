@@ -30,12 +30,15 @@ in
         homeManager.hearthstone-deck-tracker
         homeManager.runelite
       ];
-      runelite.sideloadedPlugins = with inputs.tool-leprechaun.packages.x86_64-linux; [
-        hello-world
-        goodbye-world
-        familiar
-        character-info
-      ];
+      runelite.sideloadedPlugins =
+        with inputs.tool-leprechaun.packages.x86_64-linux;
+        [
+          hello-world
+          goodbye-world
+          familiar
+          character-info
+        ]
+        ++ [ inputs.self.packages.x86_64-linux.mobcheck ];
     };
 
     networking.hostName = "framework";
