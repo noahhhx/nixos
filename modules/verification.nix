@@ -145,6 +145,12 @@ in
                   machine.succeed("test -x /etc/profiles/per-user/${primaryUser}/bin/fastfetch")
                   machine.succeed("test -x /etc/profiles/per-user/${primaryUser}/bin/nano")
                   machine.succeed("test -x /etc/profiles/per-user/${primaryUser}/bin/nvim")
+                  machine.succeed("test -x /etc/profiles/per-user/${primaryUser}/bin/ark")
+                  machine.succeed("test -x /etc/profiles/per-user/${primaryUser}/bin/7zz")
+                  machine.succeed("test -x /etc/profiles/per-user/${primaryUser}/bin/zip")
+                  machine.succeed("test -x /etc/profiles/per-user/${primaryUser}/bin/unzip")
+                  machine.succeed("test -e /etc/profiles/per-user/${primaryUser}/lib/qt-6/plugins/kf6/kfileitemaction/extractfileitemaction.so")
+                  machine.succeed("test -e /etc/profiles/per-user/${primaryUser}/lib/qt-6/plugins/kf6/kfileitemaction/compressfileitemaction.so")
 
                   machine.succeed("grep -q zeditor /etc/set-environment")
                   machine.succeed("zsh -ic 'alias zed' | grep -q zeditor")

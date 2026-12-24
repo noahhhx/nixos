@@ -48,6 +48,7 @@ in
       devenv
       librewolf
       dolphin
+      archive
       editors
       fastfetch
       btop
