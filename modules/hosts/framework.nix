@@ -35,6 +35,9 @@ in
         [
           familiar
           character-info
+          zulrah
+          aoe-warnings
+          inferno
         ]
         ++ [ inputs.self.packages.x86_64-linux.mobcheck ];
     };
