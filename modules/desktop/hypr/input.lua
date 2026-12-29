@@ -6,6 +6,9 @@ hl.config({
         repeat_delay       = 600,
         numlock_by_default = true,
 
+        sensitivity   = 0,
+        accel_profile = "flat",
+
         touchpad = {
             natural_scroll       = true,
             scroll_factor        = 0.4,
@@ -14,14 +17,8 @@ hl.config({
     },
 })
 
-for _, name in ipairs({
-    "logitech-usb-receiver",
-    "logitech-pro-x-wireless-1",
-    "logitech-pro-x-wireless-2",
-    "logitech-pro-x-1",
-}) do
-    hl.device({ name = name, sensitivity = 0, accel_profile = "flat" })
-end
+-- The global flat profile is for mice; the touchpad keeps libinput's default.
+hl.device({ name = "pixa3854:00-093a:0274-touchpad", accel_profile = "adaptive" })
 
 hl.window_rule({
     match           = { class = "kitty" },
