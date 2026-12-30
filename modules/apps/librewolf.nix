@@ -1,11 +1,22 @@
 { ... }:
 let
   prefs = {
+    # The built-in Dark theme.
+    "extensions.activeThemeID" = "firefox-compact-dark@mozilla.org";
+    "browser.theme.toolbar-theme" = 0;
     "ui.systemUsesDarkTheme" = true;
     "browser.theme.content-theme" = 0;
     # Teams sends camera and screen video as H.264. LibreWolf disables the
     # plugin that encodes it, so other participants see no video.
     "media.gmp-gmpopenh264.enabled" = true;
+    # LibreWolf clears cookies and site data on exit. Keep them so logins persist.
+    "privacy.sanitize.sanitizeOnShutdown" = false;
+  };
+
+  # Extensions to install from addons.mozilla.org, as add-on ID = AMO slug.
+  # LibreWolf's own policy already installs uBlock Origin.
+  extensions = {
+    "{446900e4-71c2-419f-a6a7-df9c091e268b}" = "bitwarden-password-manager";
   };
 in
 {
@@ -40,6 +51,11 @@ in
                 defaultPref("${name}", ${builtins.toJSON value});
               '') prefs
             );
+            # The wrapper merges this into LibreWolf's own policies.json.
+            extraPolicies.ExtensionSettings = lib.mapAttrs (_id: slug: {
+              install_url = "https://addons.mozilla.org/firefox/downloads/latest/${slug}/latest.xpi";
+              installation_mode = "normal_installed";
+            }) extensions;
           }).overrideAttrs
             (old: {
               makeWrapperArgs = old.makeWrapperArgs ++ [
