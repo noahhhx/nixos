@@ -38,6 +38,7 @@ in
           zulrah
           aoe-warnings
           inferno
+          alchemical-hydra
         ]
         ++ [ inputs.self.packages.x86_64-linux.mobcheck ];
     };
