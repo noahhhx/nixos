@@ -98,3 +98,18 @@ bind(mainMod .. " + ALT + mouse_up",   hl.dsp.group.prev(), "Previous window in 
 for i = 1, 5 do
     bind(mainMod .. " + ALT + " .. i, hl.dsp.group.active({ index = i }), "Switch to group window " .. i)
 end
+
+-- In RuneLite, the side mouse buttons send keys. Other windows still get the
+-- buttons, because a failed auto_consuming bind passes the event through.
+local function runeliteBind(button, key)
+    hl.bind(button, function()
+        local window = hl.get_active_window()
+        if not (window and window.class == "net-runelite-client-RuneLite") then
+            return { ok = false }
+        end
+        return hl.dispatch(hl.dsp.send_shortcut({ mods = "", key = key }))
+    end, { auto_consuming = true, description = "RuneLite " .. key })
+end
+
+runeliteBind("mouse:276", "Escape") -- forward
+runeliteBind("mouse:275", "F6")     -- back
