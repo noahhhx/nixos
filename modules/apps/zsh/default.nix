@@ -60,6 +60,16 @@
 
             eval "$(${lib.getExe self'.packages.oh-my-posh} init zsh)"
 
+            # With hot reload, `devenv shell` redraws through its own terminal and
+            # drops inline images (https://github.com/cachix/devenv/issues/3130).
+            # The hook below calls this function too. `--reload` still opts in.
+            devenv() {
+              if [[ "$1" == shell && -z "''${argv[(r)--reload]}" ]]; then
+                command devenv shell --no-reload "''${@:2}"
+              else
+                command devenv "$@"
+              fi
+            }
             eval "$(${lib.getExe pkgs.devenv} hook zsh)"
 
             typeset -ag precmd_functions
