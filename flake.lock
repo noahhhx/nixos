@@ -69,11 +69,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1788450739,
-        "narHash": "sha256-glZLQlzIn1fXH6PazR2iUmTo7kzzyYSshrWhLS9TqCU=",
+        "lastModified": 1796169493,
+        "narHash": "sha256-Ljl9I/IJyDOIfWQtXod8f81JnDgc4HoveQrobekrtX4=",
         "owner": "hercules-ci",
         "repo": "flake-parts",
-        "rev": "31729ca8cbdb4fa927b34e5f4353e6a83f39e993",
+        "rev": "63bf28d1422cb81de4e64a29cb4c7b92ca5d97fc",
         "type": "github"
       },
       "original": {
@@ -157,11 +157,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797879657,
-        "narHash": "sha256-lELyVn9xIv2c1hJHHbcPVMS7hxYgj0o3wVZRpbsJUTk=",
+        "lastModified": 1798573311,
+        "narHash": "sha256-g4ic3E41zvBksryJCDQE+/smemw2wjN8hJnfrVSVn68=",
         "owner": "ryoppippi",
         "repo": "nix-claude-code",
-        "rev": "420bbcf6b023910e0709690feb08ffb18cd0c23e",
+        "rev": "0e51dc1cd02e9135cb2c0d3e654388830d79622e",
         "type": "github"
       },
       "original": {
@@ -247,11 +247,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797921642,
-        "narHash": "sha256-jwDyGrAzIPN5+m8FxXgkNJBF/yMe0ZGeolzRbm2J17c=",
+        "lastModified": 1798828094,
+        "narHash": "sha256-DdFu851Jr3DCzioEw2D+U/HyPL14vopWRMtXRJCBlJc=",
         "owner": "noahhhx",
         "repo": "pi-shop",
-        "rev": "b9e3dafca27d869e7cc3178eda506186b117048e",
+        "rev": "fecba28383d2818e426a2b7daf49144cd1842f3c",
         "type": "github"
       },
       "original": {
